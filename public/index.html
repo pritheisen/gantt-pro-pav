@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planner Gantt Pro</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Planner Gantt Pro</h1>
+        <p>Starter profissional com login, PostgreSQL e PWA.</p>
+      </div>
+
+      <section class="card" id="authCard">
+        <div class="tabs">
+          <button class="tab active" data-tab="login">Entrar</button>
+          <button class="tab" data-tab="register">Criar conta</button>
+        </div>
+
+        <form id="loginForm" class="form-pane active">
+          <label>E-mail<input name="email" type="email" required /></label>
+          <label>Senha<input name="password" type="password" required /></label>
+          <button type="submit">Entrar</button>
+        </form>
+
+        <form id="registerForm" class="form-pane">
+          <label>Nome<input name="name" type="text" required /></label>
+          <label>E-mail<input name="email" type="email" required /></label>
+          <label>Senha<input name="password" type="password" minlength="6" required /></label>
+          <button type="submit">Criar conta</button>
+        </form>
+      </section>
+
+      <section class="card hidden" id="userCard">
+        <div class="section-title">
+          <h2>Conta</h2>
+        </div>
+        <p id="userInfo">Carregando...</p>
+        <button id="logoutBtn" class="secondary">Sair</button>
+      </section>
+
+      <section class="card hidden" id="projectCard">
+        <div class="section-title"><h2>Projetos</h2></div>
+        <form id="projectForm">
+          <label>Nome<input name="name" type="text" required /></label>
+          <label>Cor<input name="color" type="color" value="#2563eb" /></label>
+          <button type="submit">Salvar projeto</button>
+        </form>
+      </section>
+
+      <section class="card hidden" id="taskCard">
+        <div class="section-title"><h2>Nova tarefa</h2></div>
+        <form id="taskForm">
+          <label>Projeto<select name="projectId" id="taskProjectId" required></select></label>
+          <label>Nome<input name="name" type="text" required /></label>
+          <div class="row-2">
+            <label>Início<input name="start" type="date" required /></label>
+            <label>Fim<input name="end" type="date" required /></label>
+          </div>
+          <div class="row-2">
+            <label>Progresso<input name="progress" type="number" value="0" min="0" max="100" /></label>
+            <label>Status
+              <select name="status">
+                <option value="planejado">Planejado</option>
+                <option value="em andamento">Em andamento</option>
+                <option value="concluído">Concluído</option>
+                <option value="atrasado">Atrasado</option>
+              </select>
+            </label>
+          </div>
+          <label>Responsável<input name="responsible" type="text" /></label>
+          <label>Dependências<select name="dependencies" id="dependenciesSelect" multiple></select></label>
+          <label>Observações<textarea name="notes" rows="3"></textarea></label>
+          <button type="submit">Salvar tarefa</button>
+        </form>
+      </section>
+    </aside>
+
+    <main class="main">
+      <header class="toolbar">
+        <div>
+          <h2>Seu cronograma</h2>
+          <p id="statusText">Entre na conta para começar.</p>
+        </div>
+        <div class="toolbar-actions">
+          <button id="installBtn" class="secondary hidden">Instalar app</button>
+          <button id="refreshBtn" class="secondary hidden">Atualizar</button>
+        </div>
+      </header>
+
+      <section class="card hidden" id="filtersCard">
+        <div class="grid-filters">
+          <label>Projeto<select id="projectFilter"></select></label>
+          <label>Buscar<input id="searchInput" type="text" placeholder="Nome, responsável ou status" /></label>
+          <label>Responsável<input id="responsibleFilter" type="text" placeholder="Ex.: Ana" /></label>
+        </div>
+      </section>
+
+      <section class="card hidden" id="projectsListCard">
+        <div class="section-title"><h2>Projetos cadastrados</h2></div>
+        <div id="projectsList" class="project-list"></div>
+      </section>
+
+      <section class="card hidden" id="tasksCard">
+        <div class="section-title">
+          <h2>Tarefas</h2>
+          <span id="taskCount"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tarefa</th>
+                <th>Projeto</th>
+                <th>Período</th>
+                <th>Resp.</th>
+                <th>Status</th>
+                <th>Prog.</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="taskTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card hidden" id="ganttCard">
+        <div class="section-title">
+          <h2>Gantt</h2>
+          <span id="rangeLabel"></span>
+        </div>
+        <div class="gantt-wrapper">
+          <div id="ganttEmpty" class="empty-state">Nenhuma tarefa.</div>
+          <div id="ganttHeader" class="gantt-header"></div>
+          <div id="ganttBody" class="gantt-body"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="editDialog">
+    <form id="editTaskForm" method="dialog" class="dialog-form">
+      <div class="dialog-head">
+        <h3>Editar tarefa</h3>
+        <button type="button" id="closeDialogBtn" class="secondary">Fechar</button>
+      </div>
+      <input type="hidden" name="id" />
+      <label>Projeto<select name="projectId" id="editProjectId" required></select></label>
+      <label>Nome<input name="name" type="text" required /></label>
+      <div class="row-2">
+        <label>Início<input name="start" type="date" required /></label>
+        <label>Fim<input name="end" type="date" required /></label>
+      </div>
+      <div class="row-2">
+        <label>Progresso<input name="progress" type="number" min="0" max="100" /></label>
+        <label>Status
+          <select name="status">
+            <option value="planejado">Planejado</option>
+            <option value="em andamento">Em andamento</option>
+            <option value="concluído">Concluído</option>
+            <option value="atrasado">Atrasado</option>
+          </select>
+        </label>
+      </div>
+      <label>Responsável<input name="responsible" type="text" /></label>
+      <label>Dependências<select name="dependencies" id="editDependenciesSelect" multiple></select></label>
+      <label>Observações<textarea name="notes" rows="3"></textarea></label>
+      <button type="submit">Salvar</button>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>
